@@ -1,0 +1,88 @@
+# Default values for relayhub Helm chart.
+
+replicaCount: 2
+
+image:
+  repository: ghcr.io/relayhub/relayhub
+  pullPolicy: IfNotPresent
+  tag: "latest"
+
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+
+# RelayHub server configuration
+config:
+  port: 8080
+  logLevel: "info"
+  logFormat: "json"
+  maxMessageSize: 65536
+  maxConnections: 10000
+  shutdownTimeoutSec: 30
+
+  auth:
+    enabled: false
+    method: "none"
+    jwtSecret: ""
+    jwtIssuer: ""
+    jwtAudience: ""
+
+  backplane:
+    type: "redis"
+
+# Redis configuration
+redis:
+  # Set to true to deploy Redis as part of this chart (using a simple StatefulSet)
+  enabled: true
+  # If using an external Redis, set the address here and disable the built-in one
+  external:
+    addr: ""
+    password: ""
+    db: 0
+
+service:
+  type: ClusterIP
+  port: 8080
+
+ingress:
+  enabled: false
+  className: "nginx"
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
+    nginx.ingress.kubernetes.io/websocket-services: "relayhub"
+    nginx.ingress.kubernetes.io/affinity: "cookie"
+    nginx.ingress.kubernetes.io/session-cookie-name: "relayhub-affinity"
+  hosts:
+    - host: relayhub.local
+      paths:
+        - path: /
+          pathType: Prefix
+  tls: []
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 64Mi
+  limits:
+    cpu: 500m
+    memory: 256Mi
+
+autoscaling:
+  enabled: false
+  minReplicas: 2
+  maxReplicas: 10
+  targetCPUUtilizationPercentage: 70
+
+serviceMonitor:
+  enabled: false
+  interval: 15s
+  path: /metrics
+
+podAnnotations: {}
+
+nodeSelector: {}
+
+tolerations: []
+
+affinity: {}

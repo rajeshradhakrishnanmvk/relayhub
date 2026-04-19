@@ -1,0 +1,33 @@
+# RelayHub Server Configuration
+# See docs/architecture/system-architecture.md for details.
+
+server:
+  port: 8080
+  maxMessageSize: 65536          # 64KB
+  pingIntervalSec: 30
+  pongTimeoutSec: 10
+  shutdownTimeoutSec: 30
+  maxConnectionsPerInstance: 10000
+
+auth:
+  enabled: false
+  method: "none"                 # "jwt", "apikey", or "none"
+  jwt:
+    secret: ""                   # HMAC secret for HS256
+    publicKey: ""                # RSA public key for RS256
+    issuer: ""
+    audience: ""
+  apiKeys: []
+    # - key: "sk_dev_abc123"
+    #   identity: "my-service"
+
+backplane:
+  type: "local"                  # "redis" or "local"
+  redis:
+    addr: "localhost:6379"
+    password: ""
+    db: 0
+
+log:
+  level: "info"                  # "debug", "info", "warn", "error"
+  format: "json"                 # "json" or "text"

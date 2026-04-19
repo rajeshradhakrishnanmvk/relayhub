@@ -1,0 +1,92 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "relayhub.fullname" . }}
+  labels:
+    {{- include "relayhub.labels" . | nindent 4 }}
+spec:
+  {{- if not .Values.autoscaling.enabled }}
+  replicas: {{ .Values.replicaCount }}
+  {{- end }}
+  selector:
+    matchLabels:
+      {{- include "relayhub.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      {{- with .Values.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      labels:
+        {{- include "relayhub.selectorLabels" . | nindent 8 }}
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      terminationGracePeriodSeconds: {{ .Values.config.shutdownTimeoutSec | default 30 | add 10 }}
+      containers:
+        - name: relayhub
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.config.port }}
+              protocol: TCP
+          env:
+            - name: RELAYHUB_PORT
+              value: {{ .Values.config.port | quote }}
+            - name: RELAYHUB_LOG_LEVEL
+              value: {{ .Values.config.logLevel | quote }}
+            - name: RELAYHUB_LOG_FORMAT
+              value: {{ .Values.config.logFormat | quote }}
+            - name: RELAYHUB_BACKPLANE_TYPE
+              value: {{ .Values.config.backplane.type | quote }}
+            - name: RELAYHUB_REDIS_ADDR
+              value: {{ include "relayhub.redisAddr" . | quote }}
+            {{- if .Values.config.auth.enabled }}
+            - name: RELAYHUB_AUTH_ENABLED
+              value: "true"
+            - name: RELAYHUB_AUTH_METHOD
+              value: {{ .Values.config.auth.method | quote }}
+            {{- end }}
+            {{- if .Values.config.auth.jwtSecret }}
+            - name: RELAYHUB_JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "relayhub.fullname" . }}-secrets
+                  key: jwt-secret
+            {{- end }}
+            {{- if .Values.redis.external.password }}
+            - name: RELAYHUB_REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "relayhub.fullname" . }}-secrets
+                  key: redis-password
+            {{- end }}
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}

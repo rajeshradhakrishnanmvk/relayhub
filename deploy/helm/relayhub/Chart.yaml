@@ -1,0 +1,17 @@
+apiVersion: v2
+name: relayhub
+description: A lightweight, self-hostable real-time communication framework
+type: application
+version: 0.1.0
+appVersion: "1.0.0"
+home: https://github.com/relayhub/relayhub
+sources:
+  - https://github.com/relayhub/relayhub
+keywords:
+  - websocket
+  - realtime
+  - messaging
+  - pubsub
+maintainers:
+  - name: RelayHub Contributors
+    url: https://github.com/relayhub/relayhub
